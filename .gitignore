@@ -1,0 +1,57 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+.venv/
+
+# User data: never commit source CSV exports
+/data/
+*.csv
+!sample_data/*.csv
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local runtime data/logs
+*.log
+*.dump
+*.sql.gz
+.DS_Store
+Thumbs.db
+
+# Evaluation experiment backups
+/eval/baseline/
+/eval/tuned_v1/
+/eval/tuned_v2/
+/eval/tuned_v3/
+/eval/*smoke.jsonl
+/eval/*backup*.jsonl
+/eval/tuned_runs-before-*.jsonl
+
+# Old README backups
+/README-before-milestone5.md
+/README-data-model-correction.md
+/README-milestone2.md
+# Experimental tuning backups
+/eval/baseline/
+/eval/tuned_v1/
+/eval/tuned_v2/
+/eval/tuned_v3/
+
+# Temporary evaluation runs and recovery files
+/eval/*smoke.jsonl
+/eval/*backup*.jsonl
+/eval/tuned_runs-before-*.jsonl
+/eval/baseline_runs.jsonl
+/eval/tuned_runs.jsonl
+
+# Old README backups
+/README-before-milestone5.md
+/README-data-model-correction.md
+/README-milestone2.md

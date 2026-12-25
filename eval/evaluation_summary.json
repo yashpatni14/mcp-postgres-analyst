@@ -1,0 +1,10 @@
+{
+  "baseline_records": 75,
+  "tuned_records": 75,
+  "baseline_correct": 3,
+  "tuned_correct": 11,
+  "answerable_runs": 54,
+  "baseline_accuracy_percent": 5.6,
+  "tuned_accuracy_percent": 20.4,
+  "improvement_percentage_points": 14.8
+}

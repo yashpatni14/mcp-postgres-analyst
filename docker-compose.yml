@@ -1,0 +1,30 @@
+name: mcp-postgres-analyst
+
+services:
+  db:
+    image: postgres:16.16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-music_analytics}
+      POSTGRES_USER: ${POSTGRES_BOOTSTRAP_USER:-postgres_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_BOOTSTRAP_PASSWORD:?Set POSTGRES_BOOTSTRAP_PASSWORD in .env}
+      MUSIC_OWNER_PASSWORD: ${MUSIC_OWNER_PASSWORD:?Set MUSIC_OWNER_PASSWORD in .env}
+      MUSIC_READER_PASSWORD: ${MUSIC_READER_PASSWORD:?Set MUSIC_READER_PASSWORD in .env}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/init:/docker-entrypoint-initdb.d:ro
+      - ./sql:/project-sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  postgres_data:

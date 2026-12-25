@@ -1,0 +1,519 @@
+[
+  {
+    "id": "S01",
+    "category": "simple",
+    "reference_sql": "SELECT COUNT(*) AS track_count FROM music.tracks",
+    "result": {
+      "columns": [
+        "track_count"
+      ],
+      "rows": [
+        [
+          20594
+        ]
+      ],
+      "returned": 1,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "S02",
+    "category": "simple",
+    "reference_sql": "SELECT COUNT(*) AS artist_count FROM music.artists",
+    "result": {
+      "columns": [
+        "artist_count"
+      ],
+      "rows": [
+        [
+          2074
+        ]
+      ],
+      "returned": 1,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "S03",
+    "category": "simple",
+    "reference_sql": "SELECT COUNT(*) AS album_count FROM music.albums",
+    "result": {
+      "columns": [
+        "album_count"
+      ],
+      "rows": [
+        [
+          14179
+        ]
+      ],
+      "returned": 1,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "S04",
+    "category": "simple",
+    "reference_sql": "SELECT album_type, COUNT(*) AS track_count FROM music.tracks GROUP BY album_type ORDER BY track_count DESC",
+    "result": {
+      "columns": [
+        "album_type",
+        "track_count"
+      ],
+      "rows": [
+        [
+          "album",
+          14834
+        ],
+        [
+          "single",
+          4973
+        ],
+        [
+          "compilation",
+          787
+        ]
+      ],
+      "returned": 3,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "S05",
+    "category": "simple",
+    "reference_sql": "SELECT most_played_on, COUNT(*) AS track_count FROM music.tracks GROUP BY most_played_on ORDER BY track_count DESC",
+    "result": {
+      "columns": [
+        "most_played_on",
+        "track_count"
+      ],
+      "rows": [
+        [
+          "Spotify",
+          15694
+        ],
+        [
+          "Youtube",
+          4900
+        ]
+      ],
+      "returned": 2,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "S06",
+    "category": "simple",
+    "reference_sql": "SELECT track_name, spotify_streams FROM music.tracks ORDER BY spotify_streams DESC LIMIT 5",
+    "result": {
+      "columns": [
+        "track_name",
+        "spotify_streams"
+      ],
+      "rows": [
+        [
+          "Blinding Lights",
+          3386520288
+        ],
+        [
+          "Shape of You",
+          3362005201
+        ],
+        [
+          "Someone You Loved",
+          2634013335
+        ],
+        [
+          "rockstar (feat. 21 Savage)",
+          2594926619
+        ],
+        [
+          "Sunflower - Spider-Man: Into the Spider-Verse",
+          2538329799
+        ]
+      ],
+      "returned": 5,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "S07",
+    "category": "simple",
+    "reference_sql": "SELECT track_name, spotify_streams FROM music.tracks ORDER BY spotify_streams ASC LIMIT 5",
+    "result": {
+      "columns": [
+        "track_name",
+        "spotify_streams"
+      ],
+      "rows": [
+        [
+          "The Unforgiven (Remastered)",
+          0
+        ],
+        [
+          "Enter Sandman (Remastered)",
+          0
+        ],
+        [
+          "Nothing Else Matters (Remastered)",
+          0
+        ],
+        [
+          "Master of Puppets (Remastered)",
+          0
+        ],
+        [
+          "One (Remastered)",
+          0
+        ]
+      ],
+      "returned": 5,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "S08",
+    "category": "simple",
+    "reference_sql": "SELECT AVG(tempo) AS average_tempo FROM music.tracks",
+    "result": {
+      "columns": [
+        "average_tempo"
+      ],
+      "rows": [
+        [
+          "120.5626163931242109"
+        ]
+      ],
+      "returned": 1,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "S09",
+    "category": "simple",
+    "reference_sql": "SELECT AVG(duration_min) AS average_duration_min FROM music.tracks",
+    "result": {
+      "columns": [
+        "average_duration_min"
+      ],
+      "rows": [
+        [
+          "3.7424385274027872"
+        ]
+      ],
+      "returned": 1,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "S10",
+    "category": "simple",
+    "reference_sql": "SELECT AVG(danceability) AS average_danceability FROM music.tracks",
+    "result": {
+      "columns": [
+        "average_danceability"
+      ],
+      "rows": [
+        [
+          "0.62010181120714771293"
+        ]
+      ],
+      "returned": 1,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "S11",
+    "category": "simple",
+    "reference_sql": "SELECT COUNT(*) AS track_count FROM music.tracks WHERE spotify_streams >= 1000000000",
+    "result": {
+      "columns": [
+        "track_count"
+      ],
+      "rows": [
+        [
+          385
+        ]
+      ],
+      "returned": 1,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "S12",
+    "category": "simple",
+    "reference_sql": "SELECT COUNT(*) AS track_count FROM music.tracks WHERE energy > 0.8",
+    "result": {
+      "columns": [
+        "track_count"
+      ],
+      "rows": [
+        [
+          5062
+        ]
+      ],
+      "returned": 1,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "J01",
+    "category": "join_aggregation",
+    "reference_sql": "SELECT a.artist_name, COUNT(*) AS track_count FROM music.tracks t JOIN music.artists a ON a.artist_id = t.artist_id GROUP BY a.artist_id, a.artist_name ORDER BY track_count DESC, a.artist_name LIMIT 5",
+    "result": {
+      "columns": [
+        "artist_name",
+        "track_count"
+      ],
+      "rows": [
+        [
+          "$NOT",
+          10
+        ],
+        [
+          "$uicideboy$",
+          10
+        ],
+        [
+          "070 Shake",
+          10
+        ],
+        [
+          "11:11 Music Group",
+          10
+        ],
+        [
+          "112",
+          10
+        ]
+      ],
+      "returned": 5,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "J02",
+    "category": "join_aggregation",
+    "reference_sql": "SELECT ar.artist_name, al.album_name, COUNT(t.track_id) AS track_count FROM music.albums al JOIN music.artists ar ON ar.artist_id = al.artist_id JOIN music.tracks t ON t.album_id = al.album_id AND t.artist_id = al.artist_id GROUP BY ar.artist_name, al.album_id, al.album_name ORDER BY track_count DESC, al.album_name LIMIT 5",
+    "result": {
+      "columns": [
+        "artist_name",
+        "album_name",
+        "track_count"
+      ],
+      "rows": [
+        [
+          "Die drei ???",
+          "Das Geheimnis der Geisterinsel",
+          10
+        ],
+        [
+          "Peter Groeger",
+          "Der Kaiser von Dallas (Die einzige Wahrheit über den Mord an John F. Kennedy)",
+          10
+        ],
+        [
+          "Sherlock Holmes",
+          "Die neuen Fälle, Fall 53: Die sieben Zinnsoldaten",
+          10
+        ],
+        [
+          "Bibi Blocksberg",
+          "Folge 146: Der Hexenbesenausflug",
+          10
+        ],
+        [
+          "Fünf Freunde",
+          "Folge 152: und das Geheimnis der Kelly Brüder",
+          10
+        ]
+      ],
+      "returned": 5,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "J03",
+    "category": "join_aggregation",
+    "reference_sql": "SELECT t.track_name, a.artist_name, t.spotify_streams FROM music.tracks t JOIN music.artists a ON a.artist_id = t.artist_id ORDER BY t.spotify_streams DESC LIMIT 5",
+    "result": {
+      "columns": [
+        "track_name",
+        "artist_name",
+        "spotify_streams"
+      ],
+      "rows": [
+        [
+          "Blinding Lights",
+          "The Weeknd",
+          3386520288
+        ],
+        [
+          "Shape of You",
+          "Ed Sheeran",
+          3362005201
+        ],
+        [
+          "Someone You Loved",
+          "Lewis Capaldi",
+          2634013335
+        ],
+        [
+          "rockstar (feat. 21 Savage)",
+          "Post Malone",
+          2594926619
+        ],
+        [
+          "Sunflower - Spider-Man: Into the Spider-Verse",
+          "Swae Lee",
+          2538329799
+        ]
+      ],
+      "returned": 5,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "J04",
+    "category": "join_aggregation",
+    "reference_sql": "SELECT t.track_name, y.video_title, y.channel_name, y.views FROM music.youtube_videos y JOIN music.tracks t ON t.track_id = y.track_id ORDER BY y.views DESC LIMIT 5",
+    "result": {
+      "columns": [
+        "track_name",
+        "video_title",
+        "channel_name",
+        "views"
+      ],
+      "rows": [
+        [
+          "Despacito",
+          "Luis Fonsi - Despacito ft. Daddy Yankee",
+          "LuisFonsiVEVO",
+          8079649362
+        ],
+        [
+          "Despacito",
+          "Luis Fonsi - Despacito ft. Daddy Yankee",
+          "LuisFonsiVEVO",
+          8079646911
+        ],
+        [
+          "Shape of You",
+          "Ed Sheeran - Shape of You (Official Music Video)",
+          "Ed Sheeran",
+          5908398479
+        ],
+        [
+          "See You Again (feat. Charlie Puth)",
+          "Wiz Khalifa - See You Again ft. Charlie Puth [Official Video] Furious 7 Soundtrack",
+          "Wiz Khalifa Music",
+          5773798407
+        ],
+        [
+          "See You Again (feat. Charlie Puth)",
+          "Wiz Khalifa - See You Again ft. Charlie Puth [Official Video] Furious 7 Soundtrack",
+          "Wiz Khalifa Music",
+          5773797147
+        ]
+      ],
+      "returned": 5,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "J05",
+    "category": "join_aggregation",
+    "reference_sql": "SELECT is_official_video, COUNT(*) AS observation_count, AVG(views) AS average_views FROM music.youtube_videos GROUP BY is_official_video ORDER BY is_official_video",
+    "result": {
+      "columns": [
+        "is_official_video",
+        "observation_count",
+        "average_views"
+      ],
+      "rows": [
+        [
+          false,
+          4959,
+          "20293351.507360354910"
+        ],
+        [
+          true,
+          15635,
+          "114792680.515254237288"
+        ]
+      ],
+      "returned": 2,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  },
+  {
+    "id": "J06",
+    "category": "join_aggregation",
+    "reference_sql": "SELECT a.artist_name, SUM(t.spotify_streams) AS total_streams FROM music.tracks t JOIN music.artists a ON a.artist_id = t.artist_id GROUP BY a.artist_id, a.artist_name ORDER BY total_streams DESC, a.artist_name LIMIT 5",
+    "result": {
+      "columns": [
+        "artist_name",
+        "total_streams"
+      ],
+      "rows": [
+        [
+          "Post Malone",
+          "15251263853"
+        ],
+        [
+          "Ed Sheeran",
+          "14394881557"
+        ],
+        [
+          "Dua Lipa",
+          "13408076274"
+        ],
+        [
+          "XXXTENTACION",
+          "13224351699"
+        ],
+        [
+          "The Weeknd",
+          "13031973376"
+        ]
+      ],
+      "returned": 5,
+      "truncated": false,
+      "max_rows": 200,
+      "max_response_bytes": 1000000
+    }
+  }
+]

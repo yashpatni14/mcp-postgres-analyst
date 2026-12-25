@@ -1,0 +1,4 @@
+Artist,Track,Album,Album_type,Danceability,Energy,Loudness,Speechiness,Acousticness,Instrumentalness,Liveness,Valence,Tempo,Duration_min,Title,Channel,Views,Likes,Comments,Licensed,official_video,Stream,EnergyLiveness,most_playedon
+Example Ensemble,Paper Moons,Night Signals,album,0.712,0.804,-5.210,0.041,0.116,0.000,0.624,0.690,122.400,3.420000,Example Ensemble - Paper Moons (Visualizer),Example Ensemble,128000,4200,120,TRUE,FALSE,700000,1.288462,Spotify
+Example Ensemble,Paper Moons,Night Signals,album,0.712,0.804,-5.210,0.041,0.116,0.000,0.624,0.690,122.400,3.420000,Paper Moons (Official Music Video),Example VEVO,240000,8300,305,1,1,700000,1.288462,Spotify
+Sample Circuit,Quiet Metrics,Small Signals,single,0.505,0.420,-9.800,0.033,0.670,0.010,0.180,0.350,94.000,2.950000,2048,007,210000,1250,44,1,0,210000,,YouTube
