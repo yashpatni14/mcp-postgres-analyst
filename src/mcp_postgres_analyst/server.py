@@ -1,4 +1,4 @@
-﻿"""MCP entry point for the read-only PostgreSQL analyst server (MCP SDK v1)."""
+"""MCP entry point for the read-only PostgreSQL analyst server (MCP SDK v1)."""
 
 from __future__ import annotations
 
@@ -102,17 +102,17 @@ def run_select(sql: str, limit: int = 100) -> dict[str, Any]:
     Do not answer analytical questions using approximate counts from list_tables.
 
     Before querying, inspect the relevant columns with describe_table.
-    IMPORTANT: Always schema-qualify every table with music.:
-      SELECT COUNT(*) AS track_count FROM music.tracks
-      SELECT album_type, COUNT(*) AS track_count
-      FROM music.tracks GROUP BY album_type ORDER BY track_count DESC
+    IMPORTANT: Always schema-qualify every table with music.
+Use verified column names and the actual project tables:
+music.artists, music.albums, music.tracks, music.youtube_videos.
+Never write FROM tracks, FROM artists, or other unqualified table references.
+For joins, schema-qualify every table and use verified key columns.
 
-    Use verified column names and the actual project tables:
-    music.artists, music.albums, music.tracks, music.youtube_videos.
-    Never write FROM tracks, FROM artists, or other unqualified table references.
-    For joins, schema-qualify every table and use verified key columns.
+Do not rely on memorized or canned SQL answers. Construct each query
+from the user's question and the schema returned by describe_table.
+Do not assume a column exists unless it appears in the verified schema.
 
-    The optional limit argument defaults to 100 and must be between 1 and 200.
+The optional limit argument defaults to 100 and must be between 1 and 200.
     Results are capped by the server. The database transaction is read-only and
     has a five-second statement timeout.
 

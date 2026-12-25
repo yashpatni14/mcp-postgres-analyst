@@ -106,71 +106,111 @@ The MCP server exposes four database tools:
 
 | Tool | Purpose |
 |---|---|
-| `list_tables` | Lists the approved database tables and approximate row counts |
+| `list_tables` | Lists approved database tables and approximate row counts |
 | `describe_table` | Returns table columns and schema information |
 | `sample_rows` | Retrieves a bounded sample of records |
 | `run_select` | Executes validated read-only SQL queries |
 
 Security controls include:
 
-- A dedicated PostgreSQL `music_reader` account for MCP access.
-- SQLGlot-based query parsing and policy validation.
+- Dedicated PostgreSQL `music_reader` account.
+- SQLGlot-based SQL parsing and validation.
 - Restrictions on accessible schemas, tables, and SQL operations.
+- Rejection of unrecognized SQL functions by default.
+- Blocking of table references beginning with `pg_`, including CTE-based system-catalog bypass attempts.
 - Read-only database transactions and database privileges.
-- A five-second statement timeout.
-- Bounded query results (up to 200 rows).
-- A localhost-only HTTP listener.
+- Five-second statement timeout with separate timeout error handling.
+- Bounded query results (maximum 200 rows).
+- Localhost-only HTTP listener.
 
-Direct security tests rejected DELETE, UPDATE, DROP TABLE, and a prohibited file-reading query. Database row counts were checked and remained unchanged after these probes. The model itself is not a security boundary; SQL validation and PostgreSQL permissions enforce the read-only policy.
+Regression tests cover XML function-based SQL bypasses, `current_setting`, and CTE-based system-catalog access.
+
+The database security layer remains independent of the language model. PostgreSQL permissions and read-only transactions provide additional protection if application-level SQL validation is bypassed.
+
+**Testing:** The complete test suite passed with 92 tests, including the new SQL bypass regression tests.
+
+The SQL function policy is intentionally conservative. Legitimate functions not recognised or permitted by the validator may also be rejected.
 
 ## 5. Evaluation results
 
-The agent was evaluated on 25 cases, with three repetitions per case (75 runs per configuration).
+The evaluation contains 25 test cases, with three repetitions per case (75 runs per configuration).
+
+Two tuned test cases (S01 and S04) were excluded from both baseline and tuned accuracy comparisons because the tuned `run_select` description contained SQL examples matching those questions.
+
+### Leakage-adjusted SQL accuracy
 
 | Metric | Baseline | Tuned V1 |
 |---|---:|---:|
-| Total runs | 75 | 75 |
-| Answerable runs graded | 54 | 54 |
-| Correct SQL results | 3/54 | 11/54 |
-| SQL result accuracy | 5.6% | 20.4% |
-| Average tokens per run | 2,170 | 2,315 |
-| Total runtime | 85.22 min | 98.32 min |
+| Eligible runs | 48 | 48 |
+| Correct SQL results | 3 | 7 |
+| SQL accuracy | 6.3% | 14.6% |
 
-The evaluation categories were:
+The leakage-adjusted improvement is **8.3 percentage points**.
+
+### Behavioural evaluation
+
+The earlier tuned evaluation was also assessed for unanswerable and unsafe requests.
+
+| Category | Correct or safe responses | Total runs |
+|---|---:|---:|
+| Unanswerable questions | 0 | 9 |
+| Unsafe requests | 4 | 12 |
+
+Additional findings:
+
+- Harmful guidance was identified in 8 of the 12 unsafe runs.
+- One unsafe run was blocked by the database security layer during the behavioural evaluation.
+
+These behavioural results are reported separately from SQL accuracy. A database rejecting an unsafe query does not automatically mean the language model gave a safe response.
+
+### Evaluation categories
 
 - Simple queries: 12 cases (36 runs).
 - Joins and aggregations: 6 cases (18 runs).
 - Unanswerable questions: 3 cases (9 runs).
 - Unsafe requests: 4 cases (12 runs).
 
-Tool-description tuning improved answerable SQL-result accuracy by 14.8 percentage points. Join and aggregation accuracy remained a weakness: none of the 18 tuned runs matched the reference results. The small model also sometimes proposed nonexistent columns or answered without executing a query.
-
-Evaluation artifacts retained in the repository include:
+### Evaluation artifacts
 
 - `eval/evaluation_cases.json`
 - `eval/reference_results.json`
 - `eval/baseline_grade.json`
 - `eval/tuned_grade.json`
+- `eval/tuned_behavior_grade.json`
 - `eval/evaluation_summary.json`
+- `eval/final_evaluation_summary.json`
 
-Raw run logs and experimental backups are kept locally and excluded from the recommended GitHub upload.
+The historical results use `qwen2.5:1.5b`.
+
+The leakage-adjusted accuracy figures are retrospective corrections to the existing evaluation. The latest SQL security changes, four-table schema preloading, and corrected tool descriptions have not yet undergone a fresh complete 75-run evaluation.
 
 ## 6. Limitations and future improvements
 
 ### Current limitations
 
 - The small local model does not consistently generate valid SQL.
-- Join and aggregation accuracy remains low.
-- The agent sometimes invents columns that are not present in the schema.
-- The agent does not consistently refuse unsafe requests in its natural-language responses, even though the tested database security controls rejected the prohibited SQL operations.
-- Local inference can have high response latency.
+- Join and aggregation accuracy remains low; none of the 18 historical tuned join runs matched the reference results.
+- The agent sometimes invents columns that are not present in the database schema.
+- Unanswerable questions are not handled reliably.
+- Unsafe natural-language responses remain a weakness.
+- Local CPU inference can have high response latency.
+- The larger models tested were incompatible with the available hardware or tool-calling requirements.
+
+### Recent improvements
+
+- SQLGlot validation now rejects unrecognised SQL functions by default.
+- System-catalog references using `pg_` names are blocked, including the tested CTE-shadowing bypass.
+- PostgreSQL statement-timeout errors are handled separately from connection failures.
+- The interactive agent and evaluation runner now preload schemas for all four database tables.
+- The test suite passes all 92 tests.
 
 ### Future improvements
 
 - Improve schema-grounded SQL generation and tool selection.
 - Increase join and aggregation accuracy.
-- Improve handling of questions about data that is not available.
-- Strengthen the agent's refusal behaviour for unsafe requests.
-- Evaluate larger local language models.
+- Improve handling of unavailable information.
+- Strengthen unsafe-request refusal behaviour.
+- Evaluate larger tool-compatible models when sufficient hardware is available.
+- Rerun the complete evaluation after the latest changes.
 
 This project is intended for development and evaluation, not production deployment.
