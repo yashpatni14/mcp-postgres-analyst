@@ -45,30 +45,41 @@ async def run_question(question: str, model_name: str) -> None:
     for item in tools:
         print(f"  - {item.name}")
 
-    # Perform schema inspection deterministically before involving the model.
+    # Inspect all approved database schemas before involving the model.
     print("\n--- Mandatory schema inspection ---")
 
     tables_result = await tool_map["list_tables"].ainvoke({})
     print("\nAvailable tables:")
     print(json.dumps(tables_result, indent=2, default=str))
 
-    tracks_schema = await tool_map["describe_table"].ainvoke(
-        {"table": "music.tracks"}
-    )
-    print("\nVerified tracks schema:")
-    print(json.dumps(tracks_schema, indent=2, default=str))
+    table_names = [
+        "music.artists",
+        "music.albums",
+        "music.tracks",
+        "music.youtube_videos",
+    ]
+
+    schemas = {}
+
+    for table_name in table_names:
+        schema = await tool_map["describe_table"].ainvoke(
+            {"table": table_name}
+        )
+        schemas[table_name] = schema
+
+        print(f"\nVerified schema: {table_name}")
+        print(json.dumps(schema, indent=2, default=str))
 
     schema_context = (
         "\n\nVERIFIED DATABASE INFORMATION (obtained directly from MCP):\n"
         + json.dumps(
             {
                 "available_tables": tables_result,
-                "music_tracks_schema": tracks_schema,
+                "schemas": schemas,
             },
             default=str,
         )
     )
-
     model = ChatOllama(
         model=model_name,
         temperature=0,

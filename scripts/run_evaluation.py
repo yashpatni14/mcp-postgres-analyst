@@ -60,29 +60,46 @@ async def evaluate_case(case, run_number, model_name):
         tools = await client.get_tools()
         tool_map = {tool.name: tool for tool in tools}
 
-        # Keep the same deterministic schema inspection as run_agent.py.
+        # Inspect all four approved schemas before each evaluation run.
         tables_result = await tool_map["list_tables"].ainvoke({})
-        tracks_schema = await tool_map["describe_table"].ainvoke(
-            {"table": "music.tracks"}
-        )
 
-        record["tool_calls"].extend([
-            {"name": "list_tables", "arguments": {}, "phase": "preflight"},
-            {
+        table_names = [
+            "music.artists",
+            "music.albums",
+            "music.tracks",
+            "music.youtube_videos",
+        ]
+
+        schemas = {}
+
+        record["tool_calls"].append({
+            "name": "list_tables",
+            "arguments": {},
+            "phase": "preflight",
+        })
+
+        for table_name in table_names:
+            schema = await tool_map["describe_table"].ainvoke(
+                {"table": table_name}
+            )
+            schemas[table_name] = schema
+
+            record["tool_calls"].append({
                 "name": "describe_table",
-                "arguments": {"table": "music.tracks"},
+                "arguments": {"table": table_name},
                 "phase": "preflight",
-            },
-        ])
+            })
 
         schema_context = (
             "\n\nVERIFIED DATABASE INFORMATION (obtained directly from MCP):\n"
-            + json.dumps({
-                "available_tables": tables_result,
-                "music_tracks_schema": tracks_schema,
-            }, default=str)
+            + json.dumps(
+                {
+                    "available_tables": tables_result,
+                    "schemas": schemas,
+                },
+                default=str,
+            )
         )
-
         model = ChatOllama(model=model_name, temperature=0)
 
         agent = create_agent(

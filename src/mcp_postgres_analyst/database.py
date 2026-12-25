@@ -44,6 +44,8 @@ def readonly_connection() -> Iterator[psycopg.Connection]:
     except psycopg.OperationalError as exc:
         # Do not include the driver message: it can contain host or auth detail.
         sqlstate = getattr(exc, "sqlstate", None)
+        if sqlstate == "57014":
+            raise  # statement timeout: let the caller report it correctly
         if sqlstate == "28P01":
             raise ToolError(
                 "Database authentication failed. Check the music_reader password in READONLY_DATABASE_URL."

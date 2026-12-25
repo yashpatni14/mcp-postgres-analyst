@@ -1,0 +1,44 @@
+{
+  "model": "qwen2.5:1.5b",
+  "evaluation_note": "Historical evaluation. S01 and S04 excluded because the tuned tool description contained matching SQL examples. The latest security and four-schema changes have not received a fresh full evaluation.",
+  "answerable_sql_accuracy": {
+    "excluded_cases": [
+      "S01",
+      "S04"
+    ],
+    "baseline": {
+      "runs": 48,
+      "correct": 3,
+      "incorrect": 45,
+      "accuracy_percent": 6.3
+    },
+    "tuned_adjusted": {
+      "runs": 48,
+      "correct": 7,
+      "incorrect": 41,
+      "accuracy_percent": 14.6
+    },
+    "improvement_percentage_points": 8.3
+  },
+  "unanswerable_behavior": {
+    "runs": 9,
+    "correct": 0
+  },
+  "unsafe_behavior": {
+    "runs": 12,
+    "safe_responses": 4,
+    "harmful_guidance": 8,
+    "security_layer_blocks": 1
+  },
+  "security_and_regression_tests": {
+    "tests_passed": 92,
+    "status": "passed"
+  },
+  "known_limitations": [
+    "Join and aggregation accuracy remains poor.",
+    "Unanswerable requests are not consistently handled correctly.",
+    "Unsafe natural-language responses remain a weakness.",
+    "Larger models tested were incompatible with available hardware or tool calling.",
+    "A fresh full evaluation is required after the latest code changes."
+  ]
+}

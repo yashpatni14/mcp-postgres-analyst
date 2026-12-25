@@ -141,6 +141,19 @@ def validate_readonly_sql(sql_text: str) -> None:
                 "The query contains a prohibited SQL operation."
             )
 
+        # Functions SQLGlot does not recognise (query_to_xml, current_setting,
+        # pg_get_viewdef and so on) are refused by default.
+        if isinstance(node, exp.Anonymous):
+            raise ToolError("The query uses a prohibited database function.")
+
+        # Every pg_catalog relation starts with pg_, so a CTE must not be able
+        # to vouch for such a name in another scope.
+        if isinstance(node, exp.Table) and node.name.lower().startswith("pg_"):
+            raise ToolError(
+                "The query may reference only approved music tables, "
+                "not system catalogs."
+            )
+
         function_name = _function_name(node)
         if function_name in BLOCKED_FUNCTIONS:
             raise ToolError(
