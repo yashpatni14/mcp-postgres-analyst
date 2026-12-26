@@ -43,6 +43,8 @@ BLOCKED_NODE_TYPES = {
 }
 
 BLOCKED_FUNCTIONS = {
+    "format",
+    "pad",
     "repeat",
     "dblink",
     "dblink_connect",

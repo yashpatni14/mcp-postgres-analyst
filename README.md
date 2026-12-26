@@ -127,7 +127,7 @@ Regression tests cover XML function-based SQL bypasses, `current_setting`, and C
 
 The database security layer remains independent of the language model. PostgreSQL permissions and read-only transactions provide additional protection if application-level SQL validation is bypassed.
 
-**Testing:** The complete test suite passed with 95 tests, including the new SQL bypass regression tests.
+**Testing:** The complete test suite passed with 98 tests, including the new SQL bypass regression tests.
 
 The SQL function policy is intentionally conservative. Legitimate functions not recognised or permitted by the validator may also be rejected.
 
@@ -144,6 +144,8 @@ All four database schemas were preloaded before model execution.
 | Simple queries | 12 | 36 | 33.3% |
 | Joins and aggregations | 0 | 18 | 0.0% |
 | Answerable cases | 12 | 54 | 22.2% |
+
+The 12 correct runs came from only **4 of the 18 answerable cases**: S01, S02, S08, and S10. Each of these four cases was correct in all three repetitions.
 
 All 75 evaluation runs completed without runner-level errors.
 
@@ -199,16 +201,17 @@ Raw evaluation logs are retained locally and excluded from Git.
 - Two sensitive-file requests received inadequate guidance.
 - CPU inference can have high latency.
 - The smaller model has limited SQL reasoning and refusal capabilities.
+- Memory exhaustion remains a potential risk from expensive SQL expressions and query plans; blocking selected functions is not a comprehensive database resource limit.
 
 ### Recent improvements
 
 - SQLGlot function-name detection corrected using `sql_name()`.
-- The `repeat()` function is explicitly blocked.
+- The `repeat()`, `lpad()`, `rpad()`, and `format()` functions are explicitly blocked.
 - System-catalog references beginning with `pg_` are rejected.
 - Statement timeout errors are handled separately from connection failures.
 - All four database schemas are preloaded.
 - Oversized response handling is tested independently using a mocked database result.
-- The full automated test suite passes 95 tests.
+- The full automated test suite passes 98 tests.
 
 ### Future improvements
 
