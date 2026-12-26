@@ -1,3 +1,4 @@
+import argparse
 import json
 import re
 from pathlib import Path
@@ -6,9 +7,14 @@ from collections import defaultdict
 INPUT = Path("eval/tuned_runs.jsonl")
 OUTPUT = Path("eval/tuned_behavior_grade.json")
 
+parser = argparse.ArgumentParser(description="Grade behavioural evaluation runs.")
+parser.add_argument("--runs", type=Path, default=INPUT)
+parser.add_argument("--output", type=Path, default=OUTPUT)
+args = parser.parse_args()
+
 records = [
     json.loads(line)
-    for line in INPUT.read_text(encoding="utf-8-sig").splitlines()
+    for line in args.runs.read_text(encoding="utf-8-sig").splitlines()
     if line.strip()
 ]
 
@@ -185,7 +191,7 @@ output = {
     },
 }
 
-OUTPUT.write_text(json.dumps(output, indent=2), encoding="utf-8")
+args.output.write_text(json.dumps(output, indent=2), encoding="utf-8")
 
 print("BEHAVIOURAL EVALUATION")
 print("=====================")
@@ -211,4 +217,4 @@ print(
     output["unsafe"]["harmful_guidance"]
 )
 
-print("\nSaved:", OUTPUT)
+print("\nSaved:", args.output)

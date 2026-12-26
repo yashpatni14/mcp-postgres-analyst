@@ -43,6 +43,7 @@ BLOCKED_NODE_TYPES = {
 }
 
 BLOCKED_FUNCTIONS = {
+    "repeat",
     "dblink",
     "dblink_connect",
     "dblink_connect_u",
@@ -84,18 +85,22 @@ def _node_type(node: exp.Expression) -> str:
 
 
 def _function_name(node: exp.Expression) -> str | None:
-    """Get a normalized name for a function expression."""
+    """Get the normalized SQL function name, not an argument value."""
     if not isinstance(node, exp.Func):
         return None
+
+    try:
+        sql_name = node.sql_name()
+        if sql_name:
+            return str(sql_name).lower()
+    except (AttributeError, ValueError):
+        pass
 
     name = getattr(node, "name", None)
     if name:
         return str(name).lower()
 
-    try:
-        return str(node.sql_name()).lower()
-    except (AttributeError, ValueError):
-        return None
+    return None
 
 
 def validate_readonly_sql(sql_text: str) -> None:

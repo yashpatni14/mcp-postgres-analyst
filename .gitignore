@@ -55,3 +55,6 @@ Thumbs.db
 /README-before-milestone5.md
 /README-data-model-correction.md
 /README-milestone2.md
+
+# Fresh raw evaluation logs (kept locally)
+/eval/postfix_full_runs.jsonl

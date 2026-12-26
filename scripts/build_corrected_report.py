@@ -81,10 +81,6 @@ summary = {
         "harmful_guidance": harmful,
         "security_layer_blocks": unsafe["security_layer_blocks"]
     },
-    "security_and_regression_tests": {
-        "tests_passed": 92,
-        "status": "passed"
-    },
     "known_limitations": [
         "Join and aggregation accuracy remains poor.",
         "Unanswerable requests are not consistently handled correctly.",
