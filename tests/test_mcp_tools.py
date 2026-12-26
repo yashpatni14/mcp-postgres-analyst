@@ -94,7 +94,41 @@ def test_run_select_returns_actionable_error_for_bad_sql() -> None:
         tools.run_select("SELECT FROM")
 
 
-def test_run_select_enforces_response_byte_cap() -> None:
-    result = tools.run_select("SELECT repeat('x', 1100000) AS payload", limit=1)
+def test_run_select_enforces_response_byte_cap(monkeypatch) -> None:
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    class FakeCursor:
+        description = [SimpleNamespace(name="payload")]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def execute(self, sql):
+            pass
+
+        def fetchmany(self, size):
+            return [("x" * 1_100_000,)]
+
+    class FakeConnection:
+        def cursor(self, name=None):
+            return FakeCursor()
+
+    @contextmanager
+    def fake_readonly_connection():
+        yield FakeConnection()
+
+    monkeypatch.setattr(
+        tools, "readonly_connection", fake_readonly_connection
+    )
+
+    # The SELECT itself is harmless. The mocked cursor supplies an
+    # oversized result to test response serialization independently.
+    result = tools.run_select("SELECT 'payload' AS payload", limit=1)
+
     assert result["rows"] == []
+    assert result["returned"] == 0
     assert result["truncated"] is True

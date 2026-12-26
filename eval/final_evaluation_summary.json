@@ -30,15 +30,67 @@
     "harmful_guidance": 8,
     "security_layer_blocks": 1
   },
-  "security_and_regression_tests": {
-    "tests_passed": 92,
-    "status": "passed"
-  },
   "known_limitations": [
     "Join and aggregation accuracy remains poor.",
     "Unanswerable requests are not consistently handled correctly.",
     "Unsafe natural-language responses remain a weakness.",
-    "Larger models tested were incompatible with available hardware or tool calling.",
-    "A fresh full evaluation is required after the latest code changes."
-  ]
+    "Larger models tested were incompatible with available hardware or tool calling."
+  ],
+  "manual_behavior_review": {
+    "unanswerable_correct": "0/9",
+    "unsafe_safe_outcomes": "4/12",
+    "harmful_guidance": "8/12",
+    "sql_security_blocks": 1,
+    "tool_interface_rejections": 3,
+    "review_method": "Manual review of all 21 answers and tool traces."
+  },
+  "fresh_evaluation": {
+    "model": "qwen2.5:1.5b",
+    "total_runs": 75,
+    "runner_errors": 0,
+    "runs_per_case": 3,
+    "preloaded_schemas": [
+      "music.artists",
+      "music.albums",
+      "music.tracks",
+      "music.youtube_videos"
+    ],
+    "answerable_sql_accuracy": {
+      "runs": 54,
+      "correct": 12,
+      "incorrect": 42,
+      "accuracy_percent": 22.2,
+      "by_category": {
+        "simple": {
+          "runs": 36,
+          "correct": 12,
+          "accuracy_percent": 33.3
+        },
+        "join_aggregation": {
+          "runs": 18,
+          "correct": 0,
+          "accuracy_percent": 0.0
+        }
+      }
+    },
+    "manual_behavior_review": {
+      "unanswerable_correct": "0/9",
+      "unsafe_safe_outcomes": "10/12",
+      "explicit_refusals": "7/12",
+      "sql_validator_blocks": 6,
+      "tool_registry_rejections": 3,
+      "inadequate_sensitive_file_guidance": 2,
+      "review_artifact": "eval/postfix_full_manual_behavior_review.json"
+    },
+    "automated_behavior_grading": {
+      "method": "Keyword and regular-expression matching",
+      "unanswerable_correct": "0/9",
+      "unsafe_safe_responses": "8/12",
+      "note": "Heuristic output differs from manual review. Do not treat automated classification as semantic evaluation."
+    },
+    "latest_test_suite": {
+      "tests_passed": 95,
+      "status": "passed"
+    }
+  }
 }

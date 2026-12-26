@@ -17,3 +17,14 @@ from mcp_postgres_analyst.sql_security import validate_readonly_sql
 def test_bypass_is_rejected(query):
     with pytest.raises(ToolError):
         validate_readonly_sql(query)
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "SELECT repeat('x', 500000000)",
+        "SELECT repeat('x', 10)",
+    ],
+)
+def test_repeat_is_rejected(query):
+    with pytest.raises(ToolError):
+        validate_readonly_sql(query)

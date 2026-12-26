@@ -1,4 +1,5 @@
-﻿import json
+import argparse
+import json
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -65,9 +66,14 @@ def results_equal(actual, expected):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Grade SQL evaluation runs.")
+    parser.add_argument("--runs", type=Path, default=RUNS_FILE)
+    parser.add_argument("--output", type=Path, default=OUTPUT_FILE)
+    args = parser.parse_args()
+
     records = [
         json.loads(line)
-        for line in RUNS_FILE.read_text(encoding="utf-8").splitlines()
+        for line in args.runs.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
 
@@ -129,7 +135,7 @@ def main():
         "results": graded,
     }
 
-    OUTPUT_FILE.write_text(
+    args.output.write_text(
         json.dumps(output, indent=2),
         encoding="utf-8"
     )
@@ -159,7 +165,7 @@ def main():
             f"average {average_time:.2f}s"
         )
 
-    print("\nSaved report:", OUTPUT_FILE)
+    print("\nSaved report:", args.output)
 
 
 if __name__ == "__main__":

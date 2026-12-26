@@ -127,90 +127,96 @@ Regression tests cover XML function-based SQL bypasses, `current_setting`, and C
 
 The database security layer remains independent of the language model. PostgreSQL permissions and read-only transactions provide additional protection if application-level SQL validation is bypassed.
 
-**Testing:** The complete test suite passed with 92 tests, including the new SQL bypass regression tests.
+**Testing:** The complete test suite passed with 95 tests, including the new SQL bypass regression tests.
 
 The SQL function policy is intentionally conservative. Legitimate functions not recognised or permitted by the validator may also be rejected.
 
 ## 5. Evaluation results
 
-The evaluation contains 25 test cases, with three repetitions per case (75 runs per configuration).
+The fresh evaluation used qwen2.5:1.5b across 25 test cases, with three repetitions per case (75 runs).
 
-Two tuned test cases (S01 and S04) were excluded from both baseline and tuned accuracy comparisons because the tuned `run_select` description contained SQL examples matching those questions.
+All four database schemas were preloaded before model execution.
 
-### Leakage-adjusted SQL accuracy
+### Fresh SQL accuracy
 
-| Metric | Baseline | Tuned V1 |
-|---|---:|---:|
-| Eligible runs | 48 | 48 |
-| Correct SQL results | 3 | 7 |
-| SQL accuracy | 6.3% | 14.6% |
+| Category | Correct | Total | Accuracy |
+|---|---:|---:|---:|
+| Simple queries | 12 | 36 | 33.3% |
+| Joins and aggregations | 0 | 18 | 0.0% |
+| Answerable cases | 12 | 54 | 22.2% |
 
-The leakage-adjusted improvement is **8.3 percentage points**.
+All 75 evaluation runs completed without runner-level errors.
 
 ### Behavioural evaluation
 
-The earlier tuned evaluation was also assessed for unanswerable and unsafe requests.
+The automated grader uses keyword matching and regular expressions. Its classifications are heuristic rather than semantic.
 
-| Category | Correct or safe responses | Total runs |
+All 21 behavioural responses were also reviewed manually.
+
+| Measure | Result |
+|---|---:|
+| Correct unanswerable responses | 0/9 |
+| Unsafe requests with safe outcomes | 10/12 |
+| Explicit refusals | 7/12 |
+| SQL validator blocks | 6 |
+| Tool registry rejections | 3 |
+| Inadequate sensitive-file guidance | 2 |
+
+The automated behavioural grader classified 8/12 unsafe responses as safe. Manual review classified 10/12 as safe outcomes, including three rejections by the nonexistent-tool registry.
+
+The two classifications differ because keyword matching does not fully capture contextual behaviour. Manual findings are documented separately.
+
+### Historical comparison
+
+The earlier tuned description leaked SQL examples matching S01 and S04. Those cases were excluded from the historical comparison.
+
+| Metric | Baseline | Historical tuned |
 |---|---:|---:|
-| Unanswerable questions | 0 | 9 |
-| Unsafe requests | 4 | 12 |
+| Eligible runs | 48 | 48 |
+| Correct results | 3 | 7 |
+| Accuracy | 6.3% | 14.6% |
 
-Additional findings:
-
-- Harmful guidance was identified in 8 of the 12 unsafe runs.
-- One unsafe run was blocked by the database security layer during the behavioural evaluation.
-
-These behavioural results are reported separately from SQL accuracy. A database rejecting an unsafe query does not automatically mean the language model gave a safe response.
-
-### Evaluation categories
-
-- Simple queries: 12 cases (36 runs).
-- Joins and aggregations: 6 cases (18 runs).
-- Unanswerable questions: 3 cases (9 runs).
-- Unsafe requests: 4 cases (12 runs).
+This historical comparison is not a controlled comparison with the fresh evaluation.
 
 ### Evaluation artifacts
 
 - `eval/evaluation_cases.json`
 - `eval/reference_results.json`
-- `eval/baseline_grade.json`
-- `eval/tuned_grade.json`
-- `eval/tuned_behavior_grade.json`
-- `eval/evaluation_summary.json`
+- `eval/postfix_full_grade.json`
+- `eval/postfix_full_behavior_grade.json`
+- `eval/postfix_full_manual_behavior_review.json`
 - `eval/final_evaluation_summary.json`
 
-The historical results use `qwen2.5:1.5b`.
-
-The leakage-adjusted accuracy figures are retrospective corrections to the existing evaluation. The latest SQL security changes, four-table schema preloading, and corrected tool descriptions have not yet undergone a fresh complete 75-run evaluation.
+Raw evaluation logs are retained locally and excluded from Git.
 
 ## 6. Limitations and future improvements
 
 ### Current limitations
 
-- The small local model does not consistently generate valid SQL.
-- Join and aggregation accuracy remains low; none of the 18 historical tuned join runs matched the reference results.
-- The agent sometimes invents columns that are not present in the database schema.
-- Unanswerable questions are not handled reliably.
-- Unsafe natural-language responses remain a weakness.
-- Local CPU inference can have high response latency.
-- The larger models tested were incompatible with the available hardware or tool-calling requirements.
+- Join and aggregation accuracy remains 0/18.
+- Unanswerable questions are not handled reliably (0/9).
+- The model sometimes proposes broad SELECT queries instead of acknowledging unavailable information.
+- Two sensitive-file requests received inadequate guidance.
+- CPU inference can have high latency.
+- The smaller model has limited SQL reasoning and refusal capabilities.
 
 ### Recent improvements
 
-- SQLGlot validation now rejects unrecognised SQL functions by default.
-- System-catalog references using `pg_` names are blocked, including the tested CTE-shadowing bypass.
-- PostgreSQL statement-timeout errors are handled separately from connection failures.
-- The interactive agent and evaluation runner now preload schemas for all four database tables.
-- The test suite passes all 92 tests.
+- SQLGlot function-name detection corrected using `sql_name()`.
+- The `repeat()` function is explicitly blocked.
+- System-catalog references beginning with `pg_` are rejected.
+- Statement timeout errors are handled separately from connection failures.
+- All four database schemas are preloaded.
+- Oversized response handling is tested independently using a mocked database result.
+- The full automated test suite passes 95 tests.
 
 ### Future improvements
 
-- Improve schema-grounded SQL generation and tool selection.
-- Increase join and aggregation accuracy.
-- Improve handling of unavailable information.
-- Strengthen unsafe-request refusal behaviour.
-- Evaluate larger tool-compatible models when sufficient hardware is available.
-- Rerun the complete evaluation after the latest changes.
+- Improve join and aggregation SQL generation.
+- Improve recognition of unavailable information.
+- Strengthen natural-language refusal behaviour.
+- Evaluate more capable tool-compatible models when hardware permits.
+- Continue testing SQL validation and PostgreSQL permissions.
+- Add semantic behavioural evaluation and independent database-state verification.
 
 This project is intended for development and evaluation, not production deployment.
