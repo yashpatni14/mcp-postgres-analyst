@@ -34,8 +34,7 @@
     "Join and aggregation accuracy remains poor.",
     "Unanswerable requests are not consistently handled correctly.",
     "Unsafe natural-language responses remain a weakness.",
-    "Larger models tested were incompatible with available hardware or tool calling.",
-    "A fresh full evaluation is required after the latest code changes."
+    "Larger models tested were incompatible with available hardware or tool calling."
   ],
   "manual_behavior_review": {
     "unanswerable_correct": "0/9",
