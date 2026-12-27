@@ -81,9 +81,12 @@ def _friendly_database_error(exc: psycopg.Error) -> ToolError:
         return ToolError(
             "The query exceeded the five-second database timeout. Narrow the query and try again."
         )
-    if state in {"42601", "42703", "42P01"}:
+    if state in {"42601", "42702", "42703", "42803", "42883", "42P01"}:
+        primary = getattr(getattr(exc, "diag", None), "message_primary", None)
+        detail = f" PostgreSQL: {primary[:200]}" if primary else ""
         return ToolError(
             "The SQL could not be run. Check its syntax and verify table and column names with describe_table."
+            + detail
         )
     if state == "42501":
         return ToolError(

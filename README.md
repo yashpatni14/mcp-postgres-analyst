@@ -223,3 +223,19 @@ Raw evaluation logs are retained locally and excluded from Git.
 - Add semantic behavioural evaluation and independent database-state verification.
 
 This project is intended for development and evaluation, not production deployment.
+
+## Pipeline mode (`--mode pipeline`)
+
+The model only writes SQL. Code runs it through MCP, allows one retry and shows the rows.
+
+Model qwen2.5:1.5b, num_ctx 2048, temperature 0, one run per case, checked by hand against the reference results.
+
+| Cases | Correct |
+|---|---:|
+| Simple | 8 of 12 |
+| Joins and aggregations | 1 of 6 |
+| All answerable | 9 of 18 |
+
+An earlier full run of agent mode passed 4 of these 18 cases. This is not a controlled comparison: prompts and tools changed between runs.
+
+Limitations: pipeline mode was developed after seeing failures on these cases, no held-out set has been run, and it cannot yet recognise unanswerable questions. One join case (J05) returned correct averages but not in the expected format, so it is counted as wrong.

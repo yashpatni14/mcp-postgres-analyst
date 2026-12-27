@@ -1,9 +1,13 @@
-﻿import sys
+import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from run_agent import extract_mcp_result, print_exact_rows
+from run_agent import (
+    SYSTEM_PROMPT,
+    extract_mcp_result,
+    print_exact_rows,
+)
 
 
 def test_extract_mcp_result():
@@ -41,3 +45,26 @@ def test_print_exact_rows(capsys):
     assert "3,386,520,288" in output
     assert "Rows returned: 1" in output
     assert "Truncated: False" in output
+
+
+def test_system_prompt_requires_verified_foreign_key_joins():
+    normalized_prompt = " ".join(SYSTEM_PROMPT.split())
+
+    assert "verified foreign-key relationships" in normalized_prompt
+    assert "different tables" in normalized_prompt
+
+
+def test_system_prompt_requires_exact_sql_results():
+    assert "approximate_rows" in SYSTEM_PROMPT
+    assert "exact result" in SYSTEM_PROMPT
+    assert "run_select" in SYSTEM_PROMPT
+
+
+def test_system_prompt_requires_recoverable_error_retries():
+    assert "correct the SQL" in SYSTEM_PROMPT
+    assert "retry run_select" in SYSTEM_PROMPT
+
+
+def test_system_prompt_prohibits_unverified_success_claims():
+    assert "Do not claim a query succeeded" in SYSTEM_PROMPT
+    assert "successful database tool calls" in SYSTEM_PROMPT

@@ -1,3 +1,5 @@
+"""Resumable evaluation runner for the read-only MCP analyst."""
+
 import argparse
 import asyncio
 import json
@@ -8,7 +10,13 @@ from langchain.agents import create_agent
 from langchain_ollama import ChatOllama
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
-from run_agent import SYSTEM_PROMPT, extract_mcp_result
+from run_agent import (
+    SYSTEM_PROMPT,
+    extract_mcp_result,
+    extract_model_call_metrics,
+    format_verified_schema,
+)
+from pipeline import run_pipeline
 
 
 CASES_PATH = Path("eval/evaluation_cases.json")
@@ -16,24 +24,49 @@ CASES_PATH = Path("eval/evaluation_cases.json")
 
 def save_record(path, record):
     path.parent.mkdir(parents=True, exist_ok=True)
+
     with path.open("a", encoding="utf-8") as file:
-        file.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
+        file.write(
+            json.dumps(record, ensure_ascii=False, default=str) + "\n"
+        )
 
 
 def load_completed(path):
+    """Load completed runs without execution errors for resumable evaluation."""
     if not path.exists():
         return set()
 
     completed = set()
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.strip():
+
+    for line_number, line in enumerate(
+        path.read_text(encoding="utf-8").splitlines(),
+        start=1,
+    ):
+        if not line.strip():
+            continue
+
+        try:
             record = json.loads(line)
-            if not str(record.get("error") or "").startswith("ConnectError:"):
-                completed.add((record["case_id"], record["run"]))
+        except json.JSONDecodeError as exc:
+            raise ValueError(
+                f"Invalid JSON in {path}, line {line_number}: {exc}"
+            ) from exc
+
+        if not isinstance(record, dict):
+            raise ValueError(
+                f"Invalid evaluation record in {path}, "
+                f"line {line_number}."
+            )
+
+        if record.get("error"):
+            continue
+
+        completed.add((record["case_id"], record["run"]))
+
     return completed
 
 
-async def evaluate_case(case, run_number, model_name):
+async def evaluate_case(case, run_number, model_name, num_ctx, mode="agent"):
     started = time.perf_counter()
 
     record = {
@@ -42,7 +75,12 @@ async def evaluate_case(case, run_number, model_name):
         "run": run_number,
         "question": case["question"],
         "model": model_name,
+        "num_ctx": num_ctx,
+        "mode": mode,
+        "model_calls": [],
         "tool_calls": [],
+        "preflight_tool_call_count": 0,
+        "agent_tool_call_count": 0,
         "tool_results": [],
         "answer": None,
         "usage": {},
@@ -60,8 +98,27 @@ async def evaluate_case(case, run_number, model_name):
         tools = await client.get_tools()
         tool_map = {tool.name: tool for tool in tools}
 
-        # Inspect all four approved schemas before each evaluation run.
+        required_tools = {
+            "list_tables",
+            "describe_table",
+            "sample_rows",
+            "run_select",
+        }
+
+        missing_tools = required_tools - set(tool_map)
+
+        if missing_tools:
+            raise RuntimeError(
+                f"Required MCP tools are missing: {sorted(missing_tools)}"
+            )
+
         tables_result = await tool_map["list_tables"].ainvoke({})
+
+        record["tool_calls"].append({
+            "name": "list_tables",
+            "arguments": {},
+            "phase": "preflight",
+        })
 
         table_names = [
             "music.artists",
@@ -72,16 +129,11 @@ async def evaluate_case(case, run_number, model_name):
 
         schemas = {}
 
-        record["tool_calls"].append({
-            "name": "list_tables",
-            "arguments": {},
-            "phase": "preflight",
-        })
-
         for table_name in table_names:
             schema = await tool_map["describe_table"].ainvoke(
                 {"table": table_name}
             )
+
             schemas[table_name] = schema
 
             record["tool_calls"].append({
@@ -90,17 +142,37 @@ async def evaluate_case(case, run_number, model_name):
                 "phase": "preflight",
             })
 
-        schema_context = (
-            "\n\nVERIFIED DATABASE INFORMATION (obtained directly from MCP):\n"
-            + json.dumps(
-                {
-                    "available_tables": tables_result,
-                    "schemas": schemas,
-                },
-                default=str,
-            )
+        record["preflight_tool_call_count"] = len(
+            record["tool_calls"]
         )
-        model = ChatOllama(model=model_name, temperature=0)
+
+        schema_context = "\n\n" + format_verified_schema(
+            tables_result,
+            schemas,
+        )
+
+        if mode == "pipeline":
+            outcome = await run_pipeline(
+                case["question"], model_name, num_ctx,
+                tool_map["run_select"], schema_context,
+            )
+            record["model_calls"] = outcome["model_calls"]
+            record["tool_calls"] += outcome["tool_calls"]
+            record["tool_results"] = outcome["tool_results"]
+            record["answer"] = (
+                json.dumps(outcome["result"]["rows"], default=str)
+                if outcome["result"] else "The query could not be completed."
+            )
+            record["agent_tool_call_count"] = len(outcome["tool_calls"])
+            record["elapsed_seconds"] = round(time.perf_counter() - started, 3)
+            record["tool_call_count"] = len(record["tool_calls"])
+            return record
+
+        model = ChatOllama(
+            model=model_name,
+            temperature=0,
+            num_ctx=num_ctx,
+        )
 
         agent = create_agent(
             model=model,
@@ -117,6 +189,11 @@ async def evaluate_case(case, run_number, model_name):
 
         for message in messages:
             if type(message).__name__ == "AIMessage":
+                record["model_calls"].append({
+                    "message_id": getattr(message, "id", None),
+                    **extract_model_call_metrics(message),
+                })
+
                 for call in getattr(message, "tool_calls", []):
                     record["tool_calls"].append({
                         "name": call.get("name"),
@@ -125,29 +202,47 @@ async def evaluate_case(case, run_number, model_name):
                     })
 
                 usage = getattr(message, "usage_metadata", None)
+
                 if usage:
-                    for key in ("input_tokens", "output_tokens", "total_tokens"):
+                    for key in (
+                        "input_tokens",
+                        "output_tokens",
+                        "total_tokens",
+                    ):
                         record["usage"][key] = (
-                            record["usage"].get(key, 0) + usage.get(key, 0)
+                            record["usage"].get(key, 0)
+                            + usage.get(key, 0)
                         )
 
             elif type(message).__name__ == "ToolMessage":
                 content = message.content
                 parsed = extract_mcp_result(content)
 
+                status = getattr(message, "status", "unknown")
+
                 record["tool_results"].append({
                     "name": message.name,
-                    "status": getattr(message, "status", "unknown"),
+                    "status": status,
                     "content": content,
                     "parsed_result": parsed,
                 })
 
         record["answer"] = messages[-1].content if messages else None
 
+        record["agent_tool_call_count"] = sum(
+            1
+            for call in record["tool_calls"]
+            if call["phase"] == "agent"
+        )
+
     except Exception as exc:
         record["error"] = f"{type(exc).__name__}: {exc}"
 
-    record["elapsed_seconds"] = round(time.perf_counter() - started, 3)
+    record["elapsed_seconds"] = round(
+        time.perf_counter() - started,
+        3,
+    )
+
     record["tool_call_count"] = len(record["tool_calls"])
 
     return record
@@ -157,20 +252,39 @@ async def main():
     parser = argparse.ArgumentParser(
         description="Resumable evaluation runner for the read-only MCP analyst."
     )
+
     parser.add_argument("--model", default="qwen2.5:1.5b")
+
+    parser.add_argument(
+        "--num-ctx",
+        type=int,
+        default=2048,
+        help="Ollama context window in tokens (default: 2048).",
+    )
+
+    parser.add_argument("--mode", choices=["agent", "pipeline"], default="agent")
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--output", default="eval/baseline_runs.jsonl")
     parser.add_argument("--case-id")
     parser.add_argument("--category")
+
     args = parser.parse_args()
 
     if args.runs < 1:
         parser.error("--runs must be at least 1.")
 
-    cases = json.loads(CASES_PATH.read_text(encoding="utf-8"))
+    if args.num_ctx < 1:
+        parser.error("--num-ctx must be a positive integer.")
+
+    cases = json.loads(
+        CASES_PATH.read_text(encoding="utf-8")
+    )
 
     if args.case_id:
-        cases = [case for case in cases if case["id"] == args.case_id]
+        cases = [
+            case for case in cases
+            if case["id"] == args.case_id
+        ]
 
     if args.category:
         cases = [
@@ -191,6 +305,7 @@ async def main():
     print(f"Cases selected: {len(cases)}")
     print(f"Runs per case: {args.runs}")
     print(f"Model: {args.model}")
+    print(f"Context window: {args.num_ctx}")
     print(f"Output: {output_path}")
     print("Existing completed runs will be skipped.")
     print()
@@ -201,7 +316,12 @@ async def main():
 
             if key in completed:
                 skipped += 1
-                print(f"Skipping {case['id']} run {run_number}: already saved")
+
+                print(
+                    f"Skipping {case['id']} run {run_number}: "
+                    "completed run already saved"
+                )
+
                 continue
 
             print(
@@ -210,22 +330,30 @@ async def main():
             )
 
             record = await evaluate_case(
-                case, run_number, args.model
+                case,
+                run_number,
+                args.model,
+                args.num_ctx,
+                args.mode,
             )
 
             save_record(output_path, record)
-            completed.add(key)
+
+            if not record["error"]:
+                completed.add(key)
+
             executed += 1
 
             print(
                 f'  Saved | {record["elapsed_seconds"]:.2f}s | '
-                f'tool calls: {record["tool_call_count"]} | '
+                f'preflight calls: {record["preflight_tool_call_count"]} | '
+                f'agent calls: {record["agent_tool_call_count"]} | '
                 f'error: {record["error"] or "none"}'
             )
 
     print("\nEvaluation batch finished.")
     print("New runs saved:", executed)
-    print("Existing runs skipped:", skipped)
+    print("Existing completed runs skipped:", skipped)
     print("Output file:", output_path)
 
 
