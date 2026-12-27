@@ -402,7 +402,7 @@ async def run_question(
 
     agent = create_agent(
         model=model,
-        tools=[tool_map["run_select"]],
+        tools=tools,
         system_prompt=SYSTEM_PROMPT + schema_context,
     )
 
