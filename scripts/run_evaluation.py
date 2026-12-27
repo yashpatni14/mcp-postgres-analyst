@@ -157,7 +157,7 @@ async def evaluate_case(case, run_number, model_name, num_ctx):
 
         agent = create_agent(
             model=model,
-            tools=tools,
+            tools=[tool_map["run_select"]],
             system_prompt=SYSTEM_PROMPT + schema_context,
         )
 
