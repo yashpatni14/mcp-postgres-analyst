@@ -312,6 +312,7 @@ async def run_question(
     question: str,
     model_name: str,
     num_ctx: int,
+    mode: str = "agent",
 ) -> None:
     client = MultiServerMCPClient(
         {
@@ -378,6 +379,20 @@ async def run_question(
     print("\nCompact schema context:")
     print(schema_context)
     print(f"\nCompact schema characters: {len(schema_context)}")
+
+    if mode == "pipeline":
+        from pipeline import run_pipeline
+
+        outcome = await run_pipeline(
+            question, model_name, num_ctx, tool_map["run_select"], schema_context
+        )
+        for call in outcome["tool_calls"]:
+            print("\nSQL:", call["arguments"]["sql"])
+        if outcome["result"]:
+            print_exact_rows(outcome["result"])
+        else:
+            print("The query could not be completed.")
+        return
 
     model = ChatOllama(
         model=model_name,
@@ -508,6 +523,8 @@ def main() -> None:
         help="Ollama context window in tokens (default: 2048).",
     )
 
+    parser.add_argument("--mode", choices=["agent", "pipeline"], default="agent")
+
     args = parser.parse_args()
 
     if args.num_ctx < 1:
@@ -528,6 +545,7 @@ def main() -> None:
             question,
             args.model,
             args.num_ctx,
+            args.mode,
         )
     )
 

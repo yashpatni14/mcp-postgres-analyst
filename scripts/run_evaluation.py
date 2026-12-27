@@ -16,6 +16,7 @@ from run_agent import (
     extract_model_call_metrics,
     format_verified_schema,
 )
+from pipeline import run_pipeline
 
 
 CASES_PATH = Path("eval/evaluation_cases.json")
@@ -65,7 +66,7 @@ def load_completed(path):
     return completed
 
 
-async def evaluate_case(case, run_number, model_name, num_ctx):
+async def evaluate_case(case, run_number, model_name, num_ctx, mode="agent"):
     started = time.perf_counter()
 
     record = {
@@ -75,6 +76,7 @@ async def evaluate_case(case, run_number, model_name, num_ctx):
         "question": case["question"],
         "model": model_name,
         "num_ctx": num_ctx,
+        "mode": mode,
         "model_calls": [],
         "tool_calls": [],
         "preflight_tool_call_count": 0,
@@ -148,6 +150,23 @@ async def evaluate_case(case, run_number, model_name, num_ctx):
             tables_result,
             schemas,
         )
+
+        if mode == "pipeline":
+            outcome = await run_pipeline(
+                case["question"], model_name, num_ctx,
+                tool_map["run_select"], schema_context,
+            )
+            record["model_calls"] = outcome["model_calls"]
+            record["tool_calls"] += outcome["tool_calls"]
+            record["tool_results"] = outcome["tool_results"]
+            record["answer"] = (
+                json.dumps(outcome["result"]["rows"], default=str)
+                if outcome["result"] else "The query could not be completed."
+            )
+            record["agent_tool_call_count"] = len(outcome["tool_calls"])
+            record["elapsed_seconds"] = round(time.perf_counter() - started, 3)
+            record["tool_call_count"] = len(record["tool_calls"])
+            return record
 
         model = ChatOllama(
             model=model_name,
@@ -243,6 +262,7 @@ async def main():
         help="Ollama context window in tokens (default: 2048).",
     )
 
+    parser.add_argument("--mode", choices=["agent", "pipeline"], default="agent")
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--output", default="eval/baseline_runs.jsonl")
     parser.add_argument("--case-id")
@@ -314,6 +334,7 @@ async def main():
                 run_number,
                 args.model,
                 args.num_ctx,
+                args.mode,
             )
 
             save_record(output_path, record)
